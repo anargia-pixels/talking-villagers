@@ -1,4 +1,4 @@
-package dev.doctorthe113.talkingvillagers;
+package dev.oxdeluna.talkingvillagers;
 
 import java.util.random.RandomGenerator;
 

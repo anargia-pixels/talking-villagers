@@ -6,8 +6,8 @@
 	"environment": "client",
 	"entrypoints": {
 		"fabric-client-gametest": [
-			"dev.doctorthe113.talkingvillagers.TalkingVillagersGameTest",
-			"dev.doctorthe113.talkingvillagers.TalkingVillagersShowcase"
+			"dev.oxdeluna.talkingvillagers.TalkingVillagersGameTest",
+			"dev.oxdeluna.talkingvillagers.TalkingVillagersShowcase"
 		]
 	},
 	"depends": {

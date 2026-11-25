@@ -1,4 +1,4 @@
-package dev.doctorthe113.talkingvillagers;
+package dev.oxdeluna.talkingvillagers;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;

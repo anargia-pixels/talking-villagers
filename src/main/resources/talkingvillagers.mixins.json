@@ -1,6 +1,6 @@
 {
 	"required": true,
-	"package": "dev.doctorthe113.talkingvillagers.mixin",
+	"package": "dev.oxdeluna.talkingvillagers.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": ["AbstractSoundInstanceAccessor", "EntityRendererMixin", "EntityRenderStateMixin", "SoundManagerMixin"],
 	"injectors": {

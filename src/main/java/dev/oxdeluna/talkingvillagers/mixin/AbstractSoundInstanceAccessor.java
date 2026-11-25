@@ -1,4 +1,4 @@
-package dev.doctorthe113.talkingvillagers.mixin;
+package dev.oxdeluna.talkingvillagers.mixin;
 
 import net.minecraft.client.resources.sounds.AbstractSoundInstance;
 import org.spongepowered.asm.mixin.Mixin;

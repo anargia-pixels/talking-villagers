@@ -1,6 +1,6 @@
-package dev.doctorthe113.talkingvillagers;
+package dev.oxdeluna.talkingvillagers;
 
-import dev.doctorthe113.talkingvillagers.mixin.AbstractSoundInstanceAccessor;
+import dev.oxdeluna.talkingvillagers.mixin.AbstractSoundInstanceAccessor;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.client.Minecraft;

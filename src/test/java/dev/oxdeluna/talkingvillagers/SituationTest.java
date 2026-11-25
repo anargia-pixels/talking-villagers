@@ -1,8 +1,8 @@
-package dev.doctorthe113.talkingvillagers;
+package dev.oxdeluna.talkingvillagers;
 
-import dev.doctorthe113.talkingvillagers.Situation.Threat;
-import dev.doctorthe113.talkingvillagers.Situation.TimeOfDay;
-import dev.doctorthe113.talkingvillagers.Situation.Weather;
+import dev.oxdeluna.talkingvillagers.Situation.Threat;
+import dev.oxdeluna.talkingvillagers.Situation.TimeOfDay;
+import dev.oxdeluna.talkingvillagers.Situation.Weather;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;

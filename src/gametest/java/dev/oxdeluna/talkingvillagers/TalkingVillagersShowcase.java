@@ -1,4 +1,4 @@
-package dev.doctorthe113.talkingvillagers;
+package dev.oxdeluna.talkingvillagers;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;

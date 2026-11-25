@@ -1,6 +1,6 @@
-package dev.doctorthe113.talkingvillagers;
+package dev.oxdeluna.talkingvillagers;
 
-import dev.doctorthe113.talkingvillagers.mixin.AbstractSoundInstanceAccessor;
+import dev.oxdeluna.talkingvillagers.mixin.AbstractSoundInstanceAccessor;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;

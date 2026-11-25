@@ -1,6 +1,6 @@
-package dev.doctorthe113.talkingvillagers.mixin;
+package dev.oxdeluna.talkingvillagers.mixin;
 
-import dev.doctorthe113.talkingvillagers.Speech;
+import dev.oxdeluna.talkingvillagers.Speech;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.client.sounds.SoundManager;

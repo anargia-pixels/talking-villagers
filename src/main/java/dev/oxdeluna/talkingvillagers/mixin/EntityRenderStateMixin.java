@@ -1,6 +1,6 @@
-package dev.doctorthe113.talkingvillagers.mixin;
+package dev.oxdeluna.talkingvillagers.mixin;
 
-import dev.doctorthe113.talkingvillagers.SpeechText;
+import dev.oxdeluna.talkingvillagers.SpeechText;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;

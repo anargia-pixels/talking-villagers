@@ -1,7 +1,7 @@
-package dev.doctorthe113.talkingvillagers.mixin;
+package dev.oxdeluna.talkingvillagers.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.doctorthe113.talkingvillagers.SpeechText;
+import dev.oxdeluna.talkingvillagers.SpeechText;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
