@@ -3,6 +3,7 @@ package dev.oxdeluna.talkingvillagers;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -17,6 +18,11 @@ public class TalkingVillagersClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		TalkingVillagersConfig.load();
 		Speech.init(Lines.load(TalkingVillagersConfig.get().disabledVoices));
+		Envelopes.load();
+		Looks.init();
+		if (FabricLoader.getInstance().isModLoaded("entity_model_features")) {
+			EmfBridge.register();
+		}
 
 		// Lines hold their villager; drop them with the world. Disconnect can fire
 		// off the main thread, and sounds must be stopped on it.

@@ -15,8 +15,13 @@ The GIF is silent. [Watch it with sound](docs/media/showcase.mp4).
 - Each villager keeps one voice and a slight personal pitch for life, based on its UUID.
 - Vanilla "hmm" sounds are re-pitched to match that voice, so a villager with a woman's
   or a higher voice doesn't mumble like a man.
-- The words float above the villager's head while it talks: nametag-style text with
-  no background, stacked above the villager's name if it has one.
+- The words float above the villager's head in a pop-in bubble, coloured by mood and
+  stacked above the villager's name if it has one.
+- Villagers gesture as they talk: nods, head shakes, shivers, panic. A nearby villager
+  turns to look, and a small puff of particles shows how the line feels.
+- With [Fresh Animations](https://modrinth.com/resourcepack/fresh-animations) and Entity
+  Model Features, their mouths follow the voice.
+- Each voice has its own hair and face, in one of five brown skin tones per villager.
 - Lines also show as subtitles when subtitles are on.
 - Plays on the **Voice/Speech** volume slider.
 
@@ -28,7 +33,7 @@ It only needs to be installed on the client, and it works on servers that don't 
 
 ## How it stays lightweight
 
-The mod never ticks and never scans for villagers. It hooks `SoundManager.play`:
+The mod never ticks and never scans on a timer. It hooks `SoundManager.play`:
 when vanilla plays a villager sound (ambient mumble, hurt, death, trade, yes/no, work,
 celebrate, or the zombie-villager cure), the mod finds that villager and, with some
 probability, swaps the mumble for a spoken line. A right-click greeting uses Fabric's
@@ -43,7 +48,9 @@ Context is checked only when a line is about to play:
 | Zombie or pillager chasing | One entity query for monsters within 12 blocks of the villager |
 | Player in the same house | Within 8 blocks, both under a low roof (heightmap), line of sight |
 | Hero of the Village, emerald in hand | Player effect and main-hand item |
-| Speech text above heads | A map lookup per visible villager per frame; drawn only while it speaks |
+| Speech text, gestures, mouth | A map lookup per visible villager per frame; applied only while it speaks |
+| Who looks at the speaker | One entity query within 6 blocks, per spoken line |
+| Voice skin | A hash of the UUID; no lookups |
 | Profession, baby | Villager data |
 
 Danger always gets a reaction, so a villager running from a zombie speaks on its next sound
@@ -52,12 +59,29 @@ instead of at random.
 Audio is streamed (`"stream": true`), so clips aren't kept in Minecraft's decoded
 sound cache. Memory stays flat no matter how many lines you've heard.
 
-## Resource pack compatibility
+## Skins and resource packs
 
-The mod adds only sounds, subtitles and a line index under its own `talkingvillagers`
-namespace. It doesn't touch any textures, models, or vanilla sound files. Bare Bones,
-Fresh Animations, EMF/ETF and the like keep working, and packs that replace villager
-sounds still work too, because triggers are matched by sound event id, not by file.
+The mod ships no villager textures of its own, only hair and beards. In game it takes the
+villager texture you are using, tints its skin brown and lays the voice's hair on top. So
+the face, shading and grain stay your pack's. Biome clothes, profession outfits and badges
+draw on top as usual. Turn `voiceLooks` off to keep your pack's villager as it is.
+
+| You want | What to do |
+| --- | --- |
+| Skins that match your resource pack | Nothing, this is the default |
+| Mojang's villager at 16x, whatever your pack | Enable "Talking Villagers: vanilla 16x skins" |
+| Mojang's villager at 32x, whatever your pack | Enable "Talking Villagers: vanilla 32x skins" |
+
+The 32x skins are Mojang's villager doubled, with a finer grain added.
+
+Some packs paint their own skin colour onto an outfit (Bare Bones does on the librarian
+and armorer). The mod makes those pixels see-through so the villager's skin and hair show.
+
+With Fresh Animations loaded, the mod moves the face to where its moving eyes and mouth
+look for it, if the villager texture in use has it painted on the head.
+
+No vanilla textures, models or sound files are overwritten, and packs that replace villager
+sounds still work, because triggers are matched by sound event id, not by file.
 
 ## Configuration
 
@@ -74,6 +98,11 @@ which is created on first launch:
 | `tradeChance`, `tradeAcceptChance`, `refuseChance`, `workChance`, `celebrateChance` | various | Same, for those sounds |
 | `maxSpeakers` | `3` | Villagers talking at once (pain and danger ignore this) |
 | `showSpeechText` | `true` | Text above heads while talking |
+| `speechBubble` | `true` | Mood-coloured bubble around that text |
+| `animations` | `true` | Gestures and lip movement |
+| `moodParticles` | `true` | Particle puff for lines with a mood |
+| `villagersGlance` | `true` | A nearby villager looks at the speaker |
+| `voiceLooks` | `true` | Voice-matched skins with varied tones |
 | `speechTextDistance` | `16` | Blocks within which that text shows |
 | `muteVanillaWhileSpeaking` | `true` | Silence "hmm" sounds from a villager mid-sentence |
 | `disabledVoices` | `[]` | Voice ids to never assign, e.g. `["deep"]` |
@@ -98,6 +127,10 @@ audio. A full run is roughly 650k tokens (about $4), and the script stops at `--
 (default 900k, counted across runs in `tools/tts-cache/spend.json`). Clips are cached by
 text, speaker and direction, so after editing `dialogue/*.txt` only the changed lines are
 paid for again.
+
+Lip movement uses `envelopes.json`, the loudness of every clip over time. A generation run
+rewrites it; `python3 -I tools/generate.py --envelopes` rebuilds it without an API key.
+`python3 -I tools/looks.py` redraws the hair and beards.
 
 Then build with a JDK 25 or newer:
 
