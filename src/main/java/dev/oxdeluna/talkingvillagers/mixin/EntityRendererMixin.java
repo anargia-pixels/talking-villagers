@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class EntityRendererMixin<T extends Entity, S extends EntityRenderState> {
 	@Inject(method = "extractRenderState", at = @At("TAIL"))
 	private void talkingvillagers$extractSpeech(T entity, S state, float partialTick, CallbackInfo ci) {
-		SpeechText.extract(entity, state);
+		SpeechText.extract(entity, state, partialTick);
 	}
 
 	@Inject(method = "submit", at = @At("TAIL"))

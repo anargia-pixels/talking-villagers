@@ -1,0 +1,13 @@
+{
+ "pack": {
+  "description": "Voice skins on Mojang's villager, 32x",
+  "min_format": [
+   97,
+   1
+  ],
+  "max_format": [
+   97,
+   1
+  ]
+ }
+}

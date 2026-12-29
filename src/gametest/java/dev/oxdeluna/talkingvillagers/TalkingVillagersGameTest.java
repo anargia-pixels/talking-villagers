@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -59,6 +60,29 @@ public class TalkingVillagersGameTest implements FabricClientGameTest {
 				throw new AssertionError("vanilla mumble pitch " + pitch + ", expected " + expected);
 			}
 			TalkingVillagersClient.LOGGER.info("[gametest] mumble pitch: {}", pitch);
+
+			// The villager wears the skin that goes with its voice.
+			context.runOnClient(mc -> {
+				Identifier look = Looks.texture(villager(mc));
+				if (look == null || !(mc.getTextureManager().getTexture(look) instanceof DynamicTexture)
+						|| !look.getPath().contains(Speech.voice(villager(mc).getUUID(), false).id() + "_")) {
+					throw new AssertionError("no skin for this voice: " + look);
+				}
+			});
+
+			// Someone standing nearby looks over when this one starts talking.
+			server.runCommand("execute as @p at @p run summon minecraft:villager ~3 ~ ~2 {NoAI:1b,PersistenceRequired:1b,Tags:[\"listener\"]}");
+			context.waitFor(mc -> mc.level.getEntitiesOfClass(Villager.class, mc.player.getBoundingBox().inflate(8)).size() == 2);
+			context.runOnClient(mc -> {
+				List<Villager> both = mc.level.getEntitiesOfClass(Villager.class, mc.player.getBoundingBox().inflate(8));
+				Speech.onInteract(both.getFirst());
+				if (Glances.target(both.getLast().getId()) != both.getFirst()) {
+					throw new AssertionError("the neighbour didn't look at the speaker");
+				}
+			});
+			server.runCommand("tp @e[type=minecraft:villager,tag=listener] ~ -200 ~");
+			server.runCommand("kill @e[type=minecraft:villager,tag=listener]");
+			context.waitFor(mc -> mc.level.getEntitiesOfClass(Villager.class, mc.player.getBoundingBox().inflate(8)).size() == 1);
 
 			// Hurt: should interrupt anything and yelp.
 			reset();

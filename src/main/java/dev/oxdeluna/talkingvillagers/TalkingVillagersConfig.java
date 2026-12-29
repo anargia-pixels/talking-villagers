@@ -37,6 +37,16 @@ public class TalkingVillagersConfig {
 	public boolean showSpeechText = true;
 	/** Farthest a villager can be, in blocks, for its speech text to show. */
 	public int speechTextDistance = 16;
+	/** Draw a mood-coloured bubble around speech text. */
+	public boolean speechBubble = true;
+	/** A small puff of particles when a line has a mood. */
+	public boolean moodParticles = true;
+	/** Gestures and lip movement while talking. */
+	public boolean animations = true;
+	/** A nearby villager looks at whoever starts talking. */
+	public boolean villagersGlance = true;
+	/** Skins with hair and face to match the voice, in varied brown tones. */
+	public boolean voiceLooks = true;
 	/** Silence a villager's vanilla mumbles while it's talking. */
 	public boolean muteVanillaWhileSpeaking = true;
 	/** Voice ids never assigned to villagers, e.g. ["deep", "high_female"]. */

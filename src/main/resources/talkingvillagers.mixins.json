@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "dev.oxdeluna.talkingvillagers.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["AbstractSoundInstanceAccessor", "EntityRendererMixin", "EntityRenderStateMixin", "SoundManagerMixin"],
+	"client": ["AbstractSoundInstanceAccessor", "EntityRendererMixin", "EntityRenderStateMixin", "SoundManagerMixin", "VillagerModelMixin", "VillagerProfessionLayerMixin", "VillagerRendererMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

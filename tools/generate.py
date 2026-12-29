@@ -19,6 +19,7 @@ the repo root) and ffmpeg built with rubberband. Run from the repo root:
 """
 
 import argparse
+import array
 import hashlib
 import json
 import os
@@ -293,6 +294,42 @@ def run_synthesis(key, budget, jobs, workers):
     return skipped == 0
 
 
+ENVELOPE_RATE = 10  # loudness samples per second; matches Envelopes.java
+
+
+def envelope(clip):
+    """The clip's loudness over time as digits 0-9, relative to its own peak."""
+    pcm = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(clip), "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
+        check=True, capture_output=True,
+    ).stdout
+    samples = array.array("h", pcm)
+    window = 8000 // ENVELOPE_RATE
+    levels = []
+    for start in range(0, len(samples), window):
+        chunk = samples[start:start + window]
+        levels.append((sum(s * s for s in chunk) / len(chunk)) ** 0.5)
+    peak = max(levels, default=0) or 1
+    return "".join(str(round(9 * level / peak)) for level in levels)
+
+
+def write_envelopes():
+    """Measures every encoded clip, so the mod can move mouths without decoding audio."""
+    clips = {}
+    for ogg in (ASSETS / "sounds").glob("*/*.ogg"):
+        category, index = ogg.stem.rsplit("_", 1)
+        clips[(ogg.parent.name, category, int(index))] = ogg
+    print(f"measuring {len(clips)} clips...", flush=True)
+    keys = sorted(clips)
+    out = {}
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        for (voice, category, index), levels in zip(keys, pool.map(lambda k: envelope(clips[k]), keys)):
+            lines = out.setdefault(voice, {}).setdefault(category, [])
+            lines.extend([""] * (index - len(lines)))
+            lines[index - 1] = levels
+    (ASSETS / "envelopes.json").write_text(json.dumps(out, separators=(",", ":")))
+
+
 def samples(key, budget, workers):
     SAMPLES.mkdir(parents=True, exist_ok=True)
     direction = f"A friendly, ordinary villager. {mood('greet')} {PACE}"
@@ -314,7 +351,11 @@ def main():
     parser.add_argument("--samples", action="store_true", help="only synthesize one line per candidate speaker")
     parser.add_argument("--only", help="comma-separated categories to generate (for previews)")
     parser.add_argument("--dry-run", action="store_true", help="print the token estimate and stop")
+    parser.add_argument("--envelopes", action="store_true", help="only re-measure the encoded clips (no API key)")
     args = parser.parse_args()
+    if args.envelopes:
+        write_envelopes()
+        return
 
     CACHE.mkdir(parents=True, exist_ok=True)
     key = api_key()
@@ -404,6 +445,7 @@ def main():
         "categories": {name: len(lines) for name, lines in categories.items()},
     }
     (ASSETS / "lines.json").write_text(json.dumps(index, indent=1) + "\n")
+    write_envelopes()
     print(f"done; {budget.spent} output tokens spent in total")
 
 

@@ -12,10 +12,13 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.monster.Monster;
@@ -62,8 +65,13 @@ public final class Speech {
 	/** How much a line resists being cut off. */
 	private enum Priority { CHATTER, GREETING, PAIN }
 
-	/** @param text what's being said, for the speech text above the villager's head */
-	private record Line(SoundInstance sound, Priority priority, Component text) {
+	/**
+	 * @param text     what's being said, for the speech text above the villager's head
+	 * @param envelope how loud the clip is over time, for lip movement
+	 * @param start    the villager's tick count when the line began
+	 */
+	private record Line(SoundInstance sound, Priority priority, Component text, Mood mood, String envelope,
+			float pitch, int start) {
 	}
 
 	private Speech() {
@@ -93,6 +101,7 @@ public final class Speech {
 		}
 		speaking.clear();
 		speaking.trim();
+		Glances.clear();
 		lastLine.clear();
 		lastSituation = null;
 	}
@@ -377,11 +386,53 @@ public final class Speech {
 		SoundInstance line = new EntityBoundSoundInstance(event(voice.id(), category, index), SoundSource.VOICE,
 				TalkingVillagersConfig.get().volume, voice.pitch(), villager, ThreadLocalRandom.current().nextLong());
 		pruneFinished(sounds);
-		speaking.put(villager.getId(), new Line(line, priority, text(category, index)));
+		Mood mood = Mood.of(category);
+		speaking.put(villager.getId(), new Line(line, priority, text(category, index), mood,
+				Envelopes.of(voice.id(), category, index), voice.pitch(), villager.tickCount));
 		sounds.play(line);
+		burst(villager, mood);
+		if (TalkingVillagersConfig.get().villagersGlance) {
+			Glances.start(villager);
+		}
 		lastCategory = category;
 		lastEvent = line.getIdentifier();
 		return true;
+	}
+
+	/** One small puff of particles to show how a line feels. Ordinary chatter stays clean. */
+	private static void burst(Villager villager, Mood mood) {
+		if (!TalkingVillagersConfig.get().moodParticles) {
+			return;
+		}
+		ParticleOptions particle = switch (mood) {
+			case GREET -> ParticleTypes.NOTE;
+			case AGREE, JOY -> ParticleTypes.HAPPY_VILLAGER;
+			case REFUSE -> ParticleTypes.ANGRY_VILLAGER;
+			case PANIC, WET -> ParticleTypes.SPLASH;
+			case COLD -> ParticleTypes.SNOWFLAKE;
+			case CHAT, HURT, SLEEPY -> null;
+		};
+		if (particle == null) {
+			return;
+		}
+		int count = switch (mood) {
+			case GREET -> 1;
+			case REFUSE -> 2;
+			default -> 7;
+		};
+		RandomGenerator random = ThreadLocalRandom.current();
+		// Beside the head, not above it, so the puff doesn't cover the words.
+		// The angry cloud spawns half a block higher than asked and then rises.
+		double drop = mood == Mood.REFUSE ? 0.8 : 0;
+		float facing = villager.yBodyRot * Mth.DEG_TO_RAD;
+		for (int i = 0; i < count; i++) {
+			float side = (i % 2 == 0 ? 1 : -1) * random.nextFloat(0.45f, 0.75f);
+			villager.level().addParticle(particle,
+					villager.getX() + Mth.cos(facing) * side,
+					villager.getEyeY() + random.nextFloat(-0.35f, 0.1f) - drop,
+					villager.getZ() + Mth.sin(facing) * side,
+					0, 0, 0);
+		}
 	}
 
 	private static void speakAt(double x, double y, double z, String category) {
@@ -423,6 +474,21 @@ public final class Speech {
 		return line != null && Minecraft.getInstance().getSoundManager().isActive(line.sound()) ? line.text() : null;
 	}
 
+	/** Like {@link #currentText}, with how the villager should look while saying it. */
+	static SpeechState current(Villager villager, float partialTick) {
+		Line line = speaking.get(villager.getId());
+		if (line == null || !Minecraft.getInstance().getSoundManager().isActive(line.sound())) {
+			return null;
+		}
+		float ticks = Math.max(0, villager.tickCount + partialTick - line.start());
+		// A higher pitch plays the clip faster.
+		float seconds = ticks / 20f * line.pitch();
+		float length = line.envelope().isEmpty() ? Float.MAX_VALUE
+				: line.envelope().length() / (float) Envelopes.RATE * 20f / line.pitch();
+		return new SpeechState(line.text(), line.mood(), ticks, Math.max(0, length - ticks),
+				Envelopes.level(line.envelope(), seconds));
+	}
+
 	record VoiceChoice(String id, float pitch) {
 	}
 
@@ -432,11 +498,16 @@ public final class Speech {
 		if (voices.isEmpty()) {
 			return null;
 		}
-		long hash = uuid.getMostSignificantBits() * 0x9E3779B97F4A7C15L ^ uuid.getLeastSignificantBits();
-		hash ^= hash >>> 31;
+		long hash = hash(uuid);
 		String id = voices.get((int) Math.floorMod(hash, (long) voices.size()));
 		float pitch = 0.96f + ((hash >>> 40) & 0xFF) / 255f * 0.08f;
 		return new VoiceChoice(id, pitch);
+	}
+
+	/** Scrambled UUID bits that voice, pitch and skin tone are all picked from. */
+	static long hash(UUID uuid) {
+		long hash = uuid.getMostSignificantBits() * 0x9E3779B97F4A7C15L ^ uuid.getLeastSignificantBits();
+		return hash ^ (hash >>> 31);
 	}
 
 	/**

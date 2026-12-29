@@ -17,8 +17,8 @@ import java.util.function.Function;
  * en_us.json is generated from the dialogue files.
  */
 public class TalkingVillagersConfigScreen extends Screen {
-	private static final int ROW = 24;
-	private static final int WIDTH = 220;
+	private static final int ROW = 22;
+	private static final int WIDTH = 156;
 
 	private static final List<Float> CHATTINESS = List.of(0.15f, 0.35f, 0.6f, 1f);
 	private static final List<Float> GREETING = List.of(0f, 0.5f, 0.85f, 1f);
@@ -36,17 +36,16 @@ public class TalkingVillagersConfigScreen extends Screen {
 	@Override
 	protected void init() {
 		TalkingVillagersConfig config = TalkingVillagersConfig.get();
-		int x = (width - WIDTH) / 2;
-		int y = height / 6;
+		int left = width / 2 - WIDTH - 2;
+		int right = width / 2 + 2;
+		int top = Math.max(28, height / 6);
+		int x = left;
+		int y = top;
 
-		addRenderableWidget(new StringWidget(0, y - 24, width, 9, title, font));
+		addRenderableWidget(new StringWidget((width - font.width(title)) / 2, top - 20, font.width(title), 9, title, font));
 
 		y = toggle(x, y, "Talking villagers", "Off stops all villager speech; the game behaves as if the mod weren't there.",
 				config.enabled, Speech::setEnabled);
-		y = toggle(x, y, "Speech above heads", "Show what villagers say as floating text above them.",
-				config.showSpeechText, v -> config.showSpeechText = v);
-		y = choice(x, y, "Speech text range", "How close a villager must be for its words to show.",
-				DISTANCES, config.speechTextDistance, v -> Component.literal(v + " blocks"), v -> config.speechTextDistance = v);
 		y = choice(x, y, "Chattiness", "How often villagers talk instead of just mumbling.",
 				CHATTINESS, config.ambientChance, TalkingVillagersConfigScreen::chattiness, v -> config.ambientChance = v);
 		y = choice(x, y, "Greet on right-click", null,
@@ -55,11 +54,29 @@ public class TalkingVillagersConfigScreen extends Screen {
 				SPEAKERS, config.maxSpeakers, v -> Component.literal(String.valueOf(v)), v -> config.maxSpeakers = v);
 		y = choice(x, y, "Voice volume", "On top of the Voice/Speech slider in Music & Sounds.",
 				VOLUMES, config.volume, v -> Component.literal(Math.round(v * 100) + "%"), v -> config.volume = v);
-		y = toggle(x, y, "Mute mumbles while talking", "Silence a villager's vanilla \"hmm\" sounds mid-sentence.",
+		y = toggle(x, y, "Mute mumbles", "Silence a villager's vanilla \"hmm\" sounds mid-sentence.",
 				config.muteVanillaWhileSpeaking, v -> config.muteVanillaWhileSpeaking = v);
+		int bottom = y;
+
+		x = right;
+		y = top;
+		y = toggle(x, y, "Speech above heads", "Show what villagers say as floating text above them.",
+				config.showSpeechText, v -> config.showSpeechText = v);
+		y = toggle(x, y, "Speech bubbles", "A bubble around the text, coloured by mood.",
+				config.speechBubble, v -> config.speechBubble = v);
+		y = choice(x, y, "Text range", "How close a villager must be for its words to show.",
+				DISTANCES, config.speechTextDistance, v -> Component.literal(v + " blocks"), v -> config.speechTextDistance = v);
+		y = toggle(x, y, "Gestures", "Head, arm and mouth movement while talking.",
+				config.animations, v -> config.animations = v);
+		y = toggle(x, y, "Mood particles", "A small puff when a line is happy, angry, scared and so on.",
+				config.moodParticles, v -> config.moodParticles = v);
+		y = toggle(x, y, "Listeners look", "A nearby villager looks at whoever is talking.",
+				config.villagersGlance, v -> config.villagersGlance = v);
+		y = toggle(x, y, "Voice skins", "Hair and face to match each voice, with varied skin tones.",
+				config.voiceLooks, v -> config.voiceLooks = v);
 
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-				.bounds(x, y + 8, WIDTH, 20)
+				.bounds(width / 2 - 100, Math.max(y, bottom) + 4, 200, 20)
 				.build());
 	}
 
