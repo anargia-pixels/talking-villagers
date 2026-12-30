@@ -1,8 +1,8 @@
-# Talking Villagers
+# Beyond Hmm
 
-<img src="src/main/resources/assets/talkingvillagers/icon.png" width="96" alt="Talking Villagers icon">
+![Beyond Hmm: villagers that talk and work](docs/media/banner.png)
 
-A client-side Fabric mod for Minecraft 26.3. It gives villagers voices. They greet you,
+A client-side Fabric mod for Minecraft 26.3, formerly Talking Villagers. It gives villagers voices. They greet you,
 gossip, haggle, complain about the rain and snow, grumble at night, yell when zombies or
 pillagers chase them, and say "ow" when you hit them.
 
@@ -22,6 +22,9 @@ The GIF is silent. [Watch it with sound](docs/media/showcase.mp4).
 - With [Fresh Animations](https://modrinth.com/resourcepack/fresh-animations) and Entity
   Model Features, their mouths follow the voice.
 - Each voice has its own hair and face, in one of five brown skin tones per villager.
+- Villagers work. All 13 professions get free arms and tools at their job block: the
+  weaponsmith grinds a sword and throws sparks, the toolsmith hammers, the farmer composts
+  and plants.
 - Lines also show as subtitles when subtitles are on.
 - Plays on the **Voice/Speech** volume slider.
 
@@ -33,11 +36,18 @@ It only needs to be installed on the client, and it works on servers that don't 
 
 ## How it stays lightweight
 
-The mod never ticks and never scans on a timer. It hooks `SoundManager.play`:
+Lines start from sounds, not from a timer. The mod hooks `SoundManager.play`:
 when vanilla plays a villager sound (ambient mumble, hurt, death, trade, yes/no, work,
 celebrate, or the zombie-villager cure), the mod finds that villager and, with some
 probability, swaps the mumble for a spoken line. A right-click greeting uses Fabric's
-`UseEntityCallback`. Any other sound costs one string comparison.
+`UseEntityCallback`. Any other sound costs a few string comparisons.
+
+Work animations are different. The server never says who is working, so the client guesses.
+While a villager is being drawn, it looks for the job block beside it about once a second.
+A villager works if it stands still there in work hours (2000 to 9000), in bursts with rests.
+Composting, planting, bone meal and vanilla work sounds start the motion at once. Walking,
+greeting, trading, being hurt and panicking stop it. Turn `workAnimations` off to skip all
+of this.
 
 Context is checked only when a line is about to play:
 
@@ -52,6 +62,7 @@ Context is checked only when a line is about to play:
 | Who looks at the speaker | One entity query within 6 blocks, per spoken line |
 | Voice skin | A hash of the UUID; no lookups |
 | Profession, baby | Villager data |
+| Job block, for work animations | 50 block reads per drawn villager, every 20 to 26 ticks |
 
 Danger always gets a reaction, so a villager running from a zombie speaks on its next sound
 instead of at random.
@@ -69,8 +80,8 @@ draw on top as usual. Turn `voiceLooks` off to keep your pack's villager as it i
 | You want | What to do |
 | --- | --- |
 | Skins that match your resource pack | Nothing, this is the default |
-| Mojang's villager at 16x, whatever your pack | Enable "Talking Villagers: vanilla 16x skins" |
-| Mojang's villager at 32x, whatever your pack | Enable "Talking Villagers: vanilla 32x skins" |
+| Mojang's villager at 16x, whatever your pack | Enable "Beyond Hmm: vanilla 16x skins" |
+| Mojang's villager at 32x, whatever your pack | Enable "Beyond Hmm: vanilla 32x skins" |
 
 The 32x skins are Mojang's villager doubled, with a finer grain added.
 
@@ -102,6 +113,8 @@ which is created on first launch:
 | `animations` | `true` | Gestures and lip movement |
 | `moodParticles` | `true` | Particle puff for lines with a mood |
 | `villagersGlance` | `true` | A nearby villager looks at the speaker |
+| `workAnimations` | `true` | Arms, tools and motion at job blocks |
+| `workSounds` | `true` | Quiet block sounds in time with the work |
 | `voiceLooks` | `true` | Voice-matched skins with varied tones |
 | `speechTextDistance` | `16` | Blocks within which that text shows |
 | `muteVanillaWhileSpeaking` | `true` | Silence "hmm" sounds from a villager mid-sentence |
@@ -131,6 +144,7 @@ paid for again.
 Lip movement uses `envelopes.json`, the loudness of every clip over time. A generation run
 rewrites it; `python3 -I tools/generate.py --envelopes` rebuilds it without an API key.
 `python3 -I tools/looks.py` redraws the hair and beards.
+`uv run --with pillow python -I tools/icon.py` redraws the icon and banner.
 
 Then build with a JDK 25 or newer:
 

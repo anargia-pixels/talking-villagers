@@ -45,7 +45,7 @@ public final class Looks {
 		var mod = FabricLoader.getInstance().getModContainer(TalkingVillagersClient.MOD_ID).orElseThrow();
 		for (int size : new int[] {16, 32}) {
 			ResourceLoader.registerBuiltinPack(id("vanilla_" + size + "x"), mod,
-					Component.literal("Talking Villagers: vanilla " + size + "x skins"), PackActivationType.NORMAL);
+					Component.literal("Beyond Hmm: vanilla " + size + "x skins"), PackActivationType.NORMAL);
 		}
 		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("looks"),
 				(ResourceManagerReloadListener) manager -> forget());

@@ -29,7 +29,7 @@ public class TalkingVillagersConfigScreen extends Screen {
 	private final Screen parent;
 
 	public TalkingVillagersConfigScreen(Screen parent) {
-		super(Component.literal("Talking Villagers"));
+		super(Component.literal("Beyond Hmm"));
 		this.parent = parent;
 	}
 
@@ -38,13 +38,13 @@ public class TalkingVillagersConfigScreen extends Screen {
 		TalkingVillagersConfig config = TalkingVillagersConfig.get();
 		int left = width / 2 - WIDTH - 2;
 		int right = width / 2 + 2;
-		int top = Math.max(28, height / 6);
+		int top = Math.max(28, height / 6 - 12);
 		int x = left;
 		int y = top;
 
 		addRenderableWidget(new StringWidget((width - font.width(title)) / 2, top - 20, font.width(title), 9, title, font));
 
-		y = toggle(x, y, "Talking villagers", "Off stops all villager speech; the game behaves as if the mod weren't there.",
+		y = toggle(x, y, "Beyond Hmm", "Off stops speech, work and looks; the game behaves as if the mod weren't there.",
 				config.enabled, Speech::setEnabled);
 		y = choice(x, y, "Chattiness", "How often villagers talk instead of just mumbling.",
 				CHATTINESS, config.ambientChance, TalkingVillagersConfigScreen::chattiness, v -> config.ambientChance = v);
@@ -56,6 +56,10 @@ public class TalkingVillagersConfigScreen extends Screen {
 				VOLUMES, config.volume, v -> Component.literal(Math.round(v * 100) + "%"), v -> config.volume = v);
 		y = toggle(x, y, "Mute mumbles", "Silence a villager's vanilla \"hmm\" sounds mid-sentence.",
 				config.muteVanillaWhileSpeaking, v -> config.muteVanillaWhileSpeaking = v);
+		y = toggle(x, y, "Work animations", "Villagers at their job block use their arms and tools.",
+				config.workAnimations, v -> config.workAnimations = v);
+		y = toggle(x, y, "Work sounds", "Quiet taps and scrapes in time with their work.",
+				config.workSounds, v -> config.workSounds = v);
 		int bottom = y;
 
 		x = right;

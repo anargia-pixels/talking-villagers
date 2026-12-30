@@ -2,7 +2,7 @@
 	"schemaVersion": 1,
 	"id": "talkingvillagers-gametest",
 	"version": "1.0.0",
-	"name": "Talking Villagers game tests",
+	"name": "Beyond Hmm game tests",
 	"environment": "client",
 	"entrypoints": {
 		"fabric-client-gametest": [
