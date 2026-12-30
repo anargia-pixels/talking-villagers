@@ -24,12 +24,19 @@ def tones(value):
     """Three close shades of one colour: low contrast, like vanilla's own textures."""
     base = tuple(int(value[i:i + 2], 16) for i in (1, 3, 5))
     return {key: tuple(min(255, round(c * f)) for c in base)
-            for key, f in (("h", 1.14), ("b", 1.0), ("d", 0.82))}
+            for key, f in (("h", 1.09), ("b", 1.0), ("d", 0.88))}
 
 
 def cloth(value):
     """The same for an accent, in capitals so a grid can use both."""
     return {key.upper(): colour for key, colour in tones(value).items()}
+
+
+def grain(letter, x, y):
+    """Picks the shade for one texture pixel. Fixed by position, so every run draws the same."""
+    pick = (x * 7 + y * 13 + x * y * 3) % 11
+    shade = "h" if pick < 2 else "d" if pick < 5 else "b"
+    return shade.upper() if letter == "B" else shade
 
 
 class Overlay:
@@ -50,7 +57,10 @@ class Overlay:
             }
 
     def paint(self, face, rows, palette, hat=False, flip=False):
-        """Paints rows of letters from the top of a face; '.' and missing rows stay clear."""
+        """Paints rows of letters from the top of a face; '.' and missing rows stay clear.
+
+        'b' and 'B' are grained with the two shades beside them, as vanilla's own skin is.
+        """
         x0, y0, width, height = self.boxes[hat][face]
         if len(rows) > height:
             raise ValueError(f"{face} has {height} rows, got {len(rows)}")
@@ -58,6 +68,8 @@ class Overlay:
             if len(row) != width:
                 raise ValueError(f"{face} row {y} needs {width} columns: {row!r}")
             for x, letter in enumerate(row[::-1] if flip else row):
+                if letter in "bB":
+                    letter = grain(letter, x0 + x, y0 + y)
                 if letter != ".":
                     self.pixels[y0 + y][x0 + x] = (*palette[letter], 255)
 
@@ -81,131 +93,97 @@ class Overlay:
 # the two middle columns from the eyes down. "top" rows run from back to front.
 
 
+def full(rows, width=8):
+    return ["b" * width] * rows
+
+
 def male(o):
-    """Short, neat crop with a side parting."""
-    hair = tones("#4a3020")
-    o.paint("top", ["dbbbbbbd", "bbbhbbbb", "bbhhbbbb", "bbbbbhbb",
-                    "bdbbbbbb", "bdbbhbbb", "bdbhhbbb", "bdbbbbbb"], hair)
-    o.paint("front", ["bdbbbbbb", "bd...dbb", "d......d"], hair)
-    o.sides(["bbbbbbbb", "bbbbhbbb", "dbbbbbbd", "d..dbbbd", "d....bbd", ".....ddd"], hair)
-    o.paint("back", ["bbbbbbbb", "bbhbbbbb", "bbbbbhbb", "bbbbbbbb", "dbbbbbbd", ".dddddd."], hair)
+    """Short crop."""
+    hair = tones("#3b281c")
+    o.paint("top", full(8), hair)
+    o.paint("front", ["bbbbbbbb", "b......b"], hair)
+    o.sides(full(3) + ["....bbbb"] * 3, hair)
+    o.paint("back", full(6), hair)
 
 
 def female(o):
-    """A faded red kerchief over brown hair."""
-    colours = {**tones("#3d281b"), **cloth("#8c4a3c")}
-    o.paint("top", ["DBBBBBBD", "BBBBBBBB", "BBHBBBBB", "BBBBBHBB",
-                    "BBBBBBBB", "BHBBBBBB", "BBBBBBBB", "DDDDDDDD"], colours)
-    o.paint("front", ["BBBHBBBB", "DDDDDDDD", "bbd..dbb", "bd....db", "d......d"], colours)
-    o.sides(["BBBBBBBB", "DDBBBBBB", "bbDDBBBB", "bbbbDDBB", "bbbbbbDD",
-             "dbbhbbbd", ".dbbbbbd", "..dddbd."], colours)
-    o.paint("back", ["BBBBBBBB", "BBHBBBBB", "BBBBBHBB", "BBBBBBBB", "DBBBBBBD",
-                     "bDBBBBDb", "bbDBBDbb", "dbbbbbbd", ".dddddd."], colours)
-    o.paint("back", ["........", "........", "........", "........", "...BB...",
-                     "...BB...", "..D..D.."], colours, hat=True)
+    """Bob held by a faded red band."""
+    colours = {**tones("#33221a"), **cloth("#74392e")}
+    band = "BBBBBBBB"
+    o.paint("top", full(8), colours)
+    o.paint("front", ["bbbbbbbb", band, "bb....bb", "b......b"], colours)
+    o.sides(["bbbbbbbb", band, "bbbbbbbb"] + ["..bbbbbb"] * 4, colours)
+    o.paint("back", ["bbbbbbbb", band] + full(6), colours)
 
 
 def deep(o):
-    """Bald, with a full black beard."""
-    beard = tones("#261f1c")
-    clear = ["........"] * 5
-    o.paint("front", clear + ["........", "d......d", "bb....bb", "bbb..bbb", "bbbhbbbb"], beard)
-    o.sides(clear + ["dd......", "bbd.....", "bbbd....", "bbbbd...", "dbbbd..."], beard)
-    o.paint("front", clear + ["........", "........", "b......b", "bb....bb", "dbbbbbbd"], beard, hat=True)
+    """Bald, with a full beard."""
+    beard = tones("#211a17")
+    o.paint("front", ["........"] * 6 + ["b......b", "b......b", "bbb..bbb", "bbbbbbbb"], beard)
+    o.sides(["........"] * 5 + ["b.......", "bb......"] + ["bbbb...."] * 3, beard)
 
 
 def low(o):
-    """Centre parting, drawn back into a low bun."""
-    hair = tones("#2f1e17")
-    o.paint("top", ["dbbddbbd", "bbbddbbb", "bhbddbhb", "bbbddbbb",
-                    "bbbddbbb", "bhbddbhb", "bbbddbbb", "bbbddbbb"], hair)
-    o.paint("front", ["bbbddbbb", "bbd..dbb", "bd....db", "d......d", "d......d"], hair)
-    o.sides(["bbbbbbbb", "bbhhbbbb", "dbbbhhbb", "ddbbbbhb", ".ddbbbbb",
-             "...ddbbb", ".....dbb", "......dd"], hair)
-    o.paint("back", ["bbbbbbbb", "bbbbbbbb", "bhbbbbhb", "bbbbbbbb", "bbbbbbbb",
-                     "dbbbbbbd", "dbbbbbbd", ".dbbbbd."], hair)
-    o.paint("back", ["........", "........", "........", "........", "........",
-                     "..bhhb..", "..hbbh..", "..bbbb..", "..dbbd.."], hair, hat=True)
+    """Long hair to the shoulders, parted in the middle."""
+    hair = tones("#261a14")
+    o.paint("top", full(8), hair)
+    o.paint("front", ["bbbbbbbb", "bbb..bbb", "bb....bb", "b......b", "b......b"], hair)
+    o.sides(full(3) + ["..bbbbbb"] * 6, hair)
+    o.paint("back", full(9), hair)
 
 
 def high_male(o):
-    """Shaggy mop with an uneven fringe."""
-    hair = tones("#5a3a22")
-    o.paint("top", ["dbbbbbbd", "bbhbbbbb", "bhbbbhbb", "bbbdbbhb",
-                    "bbdbbbbb", "hbbbhbbb", "bbhbbdbb", "bbbbhbbb"], hair)
-    o.paint("front", ["bbbbhbbb", "bhbbbdbb", "bdbd.bdb", "d..d...d", "d......."], hair)
-    o.sides(["bbbbbbbb", "bhbbhbbb", "bbbbbbhb", "dbdbbbbb", "d..dbdbb",
-             "....d.bb", "......bd", "......d."], hair)
-    o.paint("back", ["bbbbbbbb", "bhbbbhbb", "bbbbbbbb", "bbhbbbhb", "bbbbbbbb",
-                     "dbbdbbbd", "bdb.bbdb", ".d..d.d."], hair)
-    o.paint("front", ["hbhbbhbb", "b.bd.b.b"], hair, hat=True)
+    """Thick hair with the fringe swept to one side."""
+    hair = tones("#4a3121")
+    o.paint("top", full(8), hair)
+    o.paint("front", ["bbbbbbbb", "bbbbbbbb", "bbbbb..b", "bb......"], hair)
+    o.sides(full(4) + ["...bbbbb"] * 2, hair)
+    o.paint("back", full(7), hair)
 
 
 def high_female(o):
-    """Parted hair with two braids tied in dull teal."""
-    colours = {**tones("#4f321e"), **cloth("#3f6b60")}
-    o.paint("top", ["dbbddbbd", "bbbddbbb", "bhbddbhb", "bbbddbbb",
-                    "bbbddbbb", "bhbddbhb", "bbbddbbb", "bbbddbbb"], colours)
-    o.paint("front", ["bbbddbbb", "bbd..dbb", "bd....db", "d......d", "d......d"], colours)
-    o.sides(["bbbbbbbb", "bbhbbbbb", "bbbbbhbb", "bbbbbbbb", "bbdbbbbb",
-             "bd..dbbd"], colours)
-    o.paint("back", ["bbbddbbb", "bbbddbbb", "bhbddbhb", "bbbddbbb", "dbbddbbd",
-                     ".dbddbd."], colours)
-    above = ["........"] * 3
-    o.paint("front", above + ["b......b", "h......h", "d......d", "h......h", "d......d",
-                              "B......B", "d......d"], colours, hat=True)
-    o.sides(above + ["b.......", "d.......", "h.......", "d.......", "h.......",
-                     "B.......", "d......."], colours, hat=True)
+    """Two braids over the front, tied in dull teal."""
+    colours = {**tones("#422a1c"), **cloth("#3a5c52")}
+    o.paint("top", full(8), colours)
+    o.paint("front", ["bbbbbbbb", "bbb..bbb", "bb....bb"] + ["b......b"] * 5
+            + ["B......B", "b......b"], colours)
+    o.sides(full(3) + ["bb...bbb"] * 2 + ["bb......"] * 3 + ["BB......", "bb......"], colours)
+    o.paint("back", full(5), colours)
 
 
 def gruff(o):
-    """Bald on top, with a fringe round the sides and a heavy moustache."""
-    hair = tones("#3b2c22")
-    o.paint("front", ["........", "........", "........", "........", "d......d",
-                      "b......b", "d......d", "dbb..bbd"], hair)
-    o.sides(["........", "........", "........", "....dddd", "dddbbbbb",
-             "bbbbbhbb", "bbdbbbbb", "d...dbbd", "......d."], hair)
-    o.paint("back", ["........", "........", "........", "dddddddd", "bbbbbbbb",
-                     "bbhbbbhb", "bbbbbbbb", "dbbdbbbd", ".d.dd.d."], hair)
+    """Bald on top, with hair round the back and a moustache."""
+    hair = tones("#2e221b")
+    o.paint("front", ["........"] * 7 + [".bb..bb.", ".b....b."], hair)
+    o.sides(["........"] * 3 + ["..bbbbbb"] * 2 + ["...bbbbb"] * 2, hair)
+    o.paint("back", ["........"] * 3 + full(4), hair)
 
 
 def lady(o):
-    """Black hair pinned up high under a moss band, with gold earrings."""
-    colours = {**tones("#1f1a19"), **cloth("#56663a"), "g": (201, 160, 66)}
-    o.paint("top", ["dbbbbbbd", "bbbbbbbb", "bbhbbhbb", "bbbbbbbb",
-                    "BBBBBBBB", "bbbbbbbb", "bhbbbbhb", "bbbbbbbb"], colours)
-    o.paint("front", ["bbbhbbbb", "BBBBBBBB", "bd....db", "d......d"], colours)
-    o.paint("front", ["........"] * 7 + ["g......g"], colours, hat=True)
-    o.sides(["bbBbbbbb", "bbBbhbbb", "dbBbbbhb", "d.Bbbbbb", "..Bdbbbb",
-             "....ddbb", "......dd"], colours)
-    o.paint("back", ["bbbbbbbb", "bbhbbhbb", "bbbbbbbb", "bbbbbbbb", "dbbbbbbd",
-                     ".ddbbdd."], colours)
-    o.paint("top", ["..bhhb..", "..hbbh..", "..bbbb..", "..dbbd.."], colours, hat=True)
-    o.paint("back", ["..bbbb..", "..dbbd.."], colours, hat=True)
+    """Short black hair, with gold earrings."""
+    colours = {**tones("#1d1918"), "g": (190, 152, 66)}
+    o.paint("top", full(8), colours)
+    o.paint("front", ["bbbbbbbb", "bbbbbbbb", "b......b"], colours)
+    o.sides(full(4) + ["....bbbb"] * 2 + ["........", "...g...."], colours)
+    o.paint("back", full(6), colours)
 
 
 def boy(o):
-    """Tousled crop with a tuft that will not lie flat."""
-    hair = tones("#44291a")
-    o.paint("top", ["dbbbbbbd", "bbhbbbbb", "bbbbbhbb", "bbbbbbbb",
-                    "bhbbbbbb", "bbbbhbbb", "bbbbbbbb"], hair)
-    o.paint("front", ["bbhbbbbb", "bdbbhbdb", "d..dbd.d"], hair)
-    o.sides(["bbbbbbb", "bhbbbhb", "dbdbbbb", "...dbbb", "....dbd"], hair)
-    o.paint("back", ["bbbbbbbb", "bhbbbbhb", "bbbbbbbb", "bbbhbbbb", "dbbbbbbd",
-                     ".d.dd.d."], hair)
-    o.paint("top", ["........", "........", "........", "...h....", "...bh..."], hair, hat=True)
+    """Short crop."""
+    hair = tones("#3a271b")
+    o.paint("top", full(7), hair)
+    o.paint("front", ["bbbbbbbb", "bbb....b"], hair)
+    o.sides(full(2, 7) + ["...bbbb"] * 2, hair)
+    o.paint("back", full(5), hair)
 
 
 def girl(o):
-    """Two short bunches tied in faded red."""
-    colours = {**tones("#553620"), **cloth("#94463a")}
-    o.paint("top", ["dbbddbbd", "bbbddbbb", "bhbddbhb", "bbbddbbb",
-                    "bbbddbbb", "bhbddbhb", "bbbddbbb"], colours)
-    o.paint("front", ["bbbddbbb", "bbd..dbb", "bd....db", "d......d"], colours)
-    o.sides(["bbbbbbb", "bbhbbbb", "bbbbhbb", "dbbbbbb", "..ddbbd"], colours)
-    o.paint("back", ["bbbddbbb", "bhbddbhb", "bbbddbbb", "dbbddbbd", ".dbddbd."], colours)
-    o.sides([".......", "BB.....", "bhb....", "bbbb...", "dbbd...", ".dd...."], colours, hat=True)
-    o.paint("front", ["........", "B......B", "h......h", "b......b", "d......d"], colours, hat=True)
+    """Two short pigtails tied in faded red."""
+    colours = {**tones("#3f2a1d"), **cloth("#94463a")}
+    o.paint("top", full(7), colours)
+    o.paint("front", ["bbbbbbbb", "bbb..bbb", "b......b"], colours)
+    o.sides(full(2, 7) + ["...bbbb", "....BB."] + ["....bb."] * 3, colours)
+    o.paint("back", full(4), colours)
 
 
 ADULTS = (male, female, deep, low, high_male, high_female, gruff, lady)
