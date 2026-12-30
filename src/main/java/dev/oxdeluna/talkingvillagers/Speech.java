@@ -95,6 +95,7 @@ public final class Speech {
 	 * matters on leaving a world: otherwise the old world couldn't be freed.
 	 */
 	static void reset() {
+		Work.clear();
 		Minecraft mc = Minecraft.getInstance();
 		for (Line line : speaking.values()) {
 			mc.getSoundManager().stop(line.sound());

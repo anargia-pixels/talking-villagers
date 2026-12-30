@@ -2,8 +2,10 @@ package dev.oxdeluna.talkingvillagers;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.renderer.entity.VillagerRenderer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -23,6 +25,13 @@ public class TalkingVillagersClient implements ClientModInitializer {
 		if (FabricLoader.getInstance().isModLoaded("entity_model_features")) {
 			EmfBridge.register();
 		}
+
+		// Tools go in the hands of working villagers.
+		LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+			if (renderer instanceof VillagerRenderer villagers) {
+				helper.register(new WorkItemsLayer(villagers));
+			}
+		});
 
 		// Lines hold their villager; drop them with the world. Disconnect can fire
 		// off the main thread, and sounds must be stopped on it.

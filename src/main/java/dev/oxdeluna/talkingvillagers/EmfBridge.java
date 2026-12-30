@@ -24,6 +24,12 @@ final class EmfBridge extends EMFAnimationApi.EMFAnimationHook {
 				|| !(context.activeState().vanillaState() instanceof SpeechText.Holder holder)) {
 			return;
 		}
+		var parts = context.animatingModelRoot().getAllVanillaPartsByNameEMF();
+		ModelPart arms = parts.get("arms");
+		// Fresh Animations poses its own crossed arms; keep them away while the free pair works.
+		if (arms != null && context.activeState().vanillaState() instanceof Work.Holder worker) {
+			arms.visible = worker.talkingvillagers$getWork() == null;
+		}
 		SpeechState speech = holder.talkingvillagers$getSpeech();
 		if (speech == null || !TalkingVillagersConfig.get().animations) {
 			return;
@@ -35,14 +41,12 @@ final class EmfBridge extends EMFAnimationApi.EMFAnimationHook {
 				open(custom, speech.mouth());
 			}
 		}
-		var parts = context.animatingModelRoot().getAllVanillaPartsByNameEMF();
 		ModelPart head = parts.get("head");
 		if (head != null) {
 			head.xRot += pose.headX();
 			head.yRot += pose.headY();
 			head.zRot += pose.headZ();
 		}
-		ModelPart arms = parts.get("arms");
 		if (arms != null) {
 			arms.xRot += pose.armsX();
 		}

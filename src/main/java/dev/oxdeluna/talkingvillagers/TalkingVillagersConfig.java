@@ -45,6 +45,10 @@ public class TalkingVillagersConfig {
 	public boolean animations = true;
 	/** A nearby villager looks at whoever starts talking. */
 	public boolean villagersGlance = true;
+	/** Separate arms and tools for villagers at their job blocks. */
+	public boolean workAnimations = true;
+	/** Quiet block sounds in time with the work. */
+	public boolean workSounds = true;
 	/** Skins with hair and face to match the voice, in varied brown tones. */
 	public boolean voiceLooks = true;
 	/** Silence a villager's vanilla mumbles while it's talking. */

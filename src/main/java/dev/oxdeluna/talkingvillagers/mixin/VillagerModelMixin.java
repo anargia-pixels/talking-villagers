@@ -4,6 +4,8 @@ import dev.oxdeluna.talkingvillagers.Mood;
 import dev.oxdeluna.talkingvillagers.SpeechState;
 import dev.oxdeluna.talkingvillagers.SpeechText;
 import dev.oxdeluna.talkingvillagers.TalkingVillagersConfig;
+import dev.oxdeluna.talkingvillagers.Work;
+import dev.oxdeluna.talkingvillagers.WorkArms;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.npc.VillagerModel;
 import net.minecraft.client.renderer.entity.state.VillagerRenderState;
@@ -27,8 +29,14 @@ abstract class VillagerModelMixin {
 	@Final
 	private ModelPart arms;
 
+	@Inject(method = "<init>", at = @At("TAIL"))
+	private void talkingvillagers$addArms(ModelPart root, CallbackInfo ci) {
+		WorkArms.attach(((ModelPartAccessor) (Object) root).talkingvillagers$children());
+	}
+
 	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;)V", at = @At("TAIL"))
 	private void talkingvillagers$gesture(VillagerRenderState state, CallbackInfo ci) {
+		WorkArms.pose(((VillagerModel) (Object) this).root(), arms, ((Work.Holder) state).talkingvillagers$getWork());
 		SpeechState speech = ((SpeechText.Holder) state).talkingvillagers$getSpeech();
 		if (speech == null || !TalkingVillagersConfig.get().animations) {
 			return;
